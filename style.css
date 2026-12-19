@@ -38,6 +38,7 @@
   --ink: #1e1a16;
   --link: #b53d0c;
   --pine: #214c41;
+  --portrait-shadow: rgb(75 39 20 / 23%);
   --muted: color-mix(in srgb, var(--ink) 71%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 18%, var(--paper));
   --serif: Fraunces, Georgia, serif;
@@ -53,6 +54,7 @@
   --ink: #fbf1e8;
   --link: #ff843e;
   --pine: #ffbd89;
+  --portrait-shadow: rgb(0 0 0 / 65%);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -150,15 +152,34 @@ nav::after {
   width: min(45%, 496px);
   padding: clamp(54px, 4.7vw, 80px) 0 clamp(40px, 4vw, 68px);
 }
+.identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.1vw, 32px);
+  margin-bottom: 28px;
+}
 .portrait {
-  display: block;
-  width: 108px;
-  height: 108px;
-  border-radius: 50%;
-  object-fit: cover;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  height: clamp(145px, 14.58vw, 201px);
+  aspect-ratio: 15 / 16;
+  border-radius: 7px;
+  box-shadow:
+    1px 2px 0 color-mix(in srgb, var(--pine) 32%, transparent),
+    2px 9px 18px -5px var(--portrait-shadow);
+}
+.portrait img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 148%;
+  height: auto;
+  /* Balance the space outside both sleeves at the bottom of the frame. */
+  transform: translate(-53%, -48%);
 }
 h1, h2 { font: 435 1em/1 var(--serif); }
-h1 { margin: 30px 0 11px -3px; font-size: clamp(56px, 6.2vw, 88px); letter-spacing: -.037em; word-spacing: .028em; font-variation-settings: "SOFT" 28, "WONK" 1; }
+h1 { max-width: 5.25ch; font-size: clamp(50px, 5.35vw, 76px); letter-spacing: -.037em; word-spacing: .028em; font-variation-settings: "SOFT" 28, "WONK" 1; }
 .intro p { font: 400 clamp(17px, 1.36vw, 19px)/1.58 var(--sans); letter-spacing: -.015em; text-wrap: pretty; }
 .intro em { font-style: normal; font-weight: 600; }
 .intro p a, .intro em, .collaborator { white-space: nowrap; }
@@ -302,8 +323,9 @@ footer a { display: flex; align-items: center; min-height: 44px; }
   nav { gap: clamp(10px, 3vw, 22px); font-size: clamp(12px, 3.3vw, 14px); }
   .hero { display: flex; flex-direction: column-reverse; }
   .intro { z-index: 1; width: 100%; max-width: 560px; padding: 30px 0 0; }
-  .portrait { width: 82px; height: 82px; }
-  h1 { font-size: clamp(46px, 13.5vw, 68px); margin: 20px 0 11px -3px; }
+  .identity { gap: clamp(18px, 5.5vw, 28px); margin-bottom: 22px; }
+  .portrait { height: clamp(112px, 33.83vw, 175px); border-radius: 5px; }
+  h1 { font-size: min(12.5vw, 68px); }
   .links { margin-top: 14px; }
   .landscape { position: relative; width: 120%; height: 74.4vw; margin: -12px 0 0 -20%; right: 0; }
   .news li { grid-template-columns: 5.25rem 1fr; }
