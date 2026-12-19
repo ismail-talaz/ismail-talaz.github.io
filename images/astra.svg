@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Ad astra per aspera</title>
+  <style>
+    svg { fill: #b53d0c }
+    .light { fill: #e57c37 }
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #ed803e }
+      .light { fill: #ffcd90 }
+    }
+  </style>
+  <path d="M16 0 19 11 26 6 21 13 32 16 21 19 26 26 19 21 16 32 13 21 6 26 11 19 0 16 11 13 6 6 13 11Z"/>
+  <path class="light" d="M16 16V0L13 11ZM16 16H32L21 13ZM16 16V32L19 21ZM16 16H0L11 19Z"/>
+</svg>
