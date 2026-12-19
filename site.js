@@ -1,78 +1,126 @@
-// Paper, surface, primary, accent, text, link, landscape.
-const palettes = {
-  Clay:    ['#F7F1E8','#FFFCF7','#C2410C','#2F6E5E','#1E1A16','#B53D0C','#214C41'],
-  Tide:    ['#EEF5F7','#FFFFFF','#1F5BD8','#2EC4B6','#0D1B2A','#1F5BD8','#144968'],
-  Fern:    ['#EDF6EF','#FBFEFB','#0B7A52','#93E9C0','#0D1F16','#096B48','#164C3D'],
-  Saffron: ['#FFF8E5','#FFFDF7','#ECA400','#2B3990','#221B0E','#2B3990','#273665'],
-  Bloom:   ['#FFF1F6','#FFFFFF','#D92A75','#FF9B42','#2B0F1E','#B5195C','#6E344D'],
-  Ember:   ['#140E0B','#221813','#FF6A1A','#FFC46B','#FBF1E8','#FF843E','#FFBD89'],
-  Moss:    ['#0F1511','#1A231C','#A3E35F','#F2D366','#EEF4EA','#A3E35F','#BBDAAF'],
-  Cherry:  ['#170B0F','#27141B','#FF3355','#FFB3BF','#FFF0F3','#FF637D','#FDB1BD'],
-  Abyss:   ['#06111B','#0E1D2B','#22C7EE','#FF8A78','#E7F7FB','#22C7EE','#A1D8E6'],
-  Dusk:    ['#16112A','#231B3F','#9277FF','#FF7EB8','#F4EFFF','#B4A1FF','#C7B3FF']
-};
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+const toggle = document.querySelector('.theme-toggle');
+let dark = document.documentElement.dataset.theme === 'dark';
 
-const picker = document.querySelector('.palette select');
-for (const name of Object.keys(palettes)) picker.add(new Option(name, name));
-function setPalette(name) {
-  if (!Object.hasOwn(palettes, name)) name = 'Clay';
-  const colors = palettes[name];
-  const style = document.documentElement.style;
-  ['paper','surface','primary','accent','ink','link','pine'].forEach((key, i) => {
-    style.setProperty('--' + key, colors[i]);
-  });
-  style.colorScheme = colors[0].startsWith('#F') || colors[0].startsWith('#E') ? 'light' : 'dark';
-  picker.value = name;
-  document.querySelector('#theme-name').textContent = name;
+function renderTheme() {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  toggle.setAttribute('aria-pressed', String(dark));
+  toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
 }
-let saved;
-try { saved = localStorage.getItem('palette'); } catch {}
-setPalette(saved);
-picker.parentElement.hidden = false;
-picker.addEventListener('change', () => {
-  setPalette(picker.value);
-  try { localStorage.setItem('palette', picker.value); } catch {}
+
+renderTheme();
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+  dark = !dark;
+  try { localStorage.setItem('palette', dark ? 'Ember' : 'Clay'); } catch {}
+  if (motion.matches && document.startViewTransition) {
+    const transition = document.startViewTransition(renderTheme);
+    // Rapid clicks can supersede a pending transition.
+    transition.ready.catch(error => {
+      if (error.name !== 'AbortError') console.warn(error);
+    });
+  } else {
+    renderTheme();
+  }
 });
 
-const nav = [...document.querySelectorAll('nav a')];
+const menu = document.querySelector('nav');
+const nav = [...menu.querySelectorAll('a')];
 const sections = nav.map(link => document.querySelector(link.hash));
+let current;
+let scrollingTo;
+let scrollTimer;
+
+function positionLine() {
+  menu.style.setProperty('--line', `translateX(${current.offsetLeft}px) scaleX(${current.offsetWidth / 100})`);
+}
+function highlight(link) {
+  if (!link || link === current) return;
+  current?.removeAttribute('aria-current');
+  current = link;
+  current.setAttribute('aria-current', 'location');
+  positionLine();
+}
+
+// Keep the chosen destination highlighted while passing intermediate sections.
+function finishScroll() {
+  clearTimeout(scrollTimer);
+  scrollingTo = null;
+  updateNav();
+}
+menu.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || !motion.matches || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  scrollingTo = link;
+  updateNav();
+});
 function updateNav() {
+  if (scrollingTo) {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(finishScroll, 150);
+    highlight(scrollingTo);
+    return;
+  }
   const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-  const active = last ? sections.length - 1 :
+  // Two short sections can share the last scroll position.
+  const target = sections.findIndex(section => '#' + section.id === location.hash);
+  const atTarget = last && target >= 0 &&
+    sections[target].getBoundingClientRect().top >= document.querySelector('header').offsetHeight - 1;
+  const active = last ? (atTarget ? target : sections.length - 1) :
     sections.findLastIndex(section => section.getBoundingClientRect().top <= Math.max(innerHeight * .32, 110));
-  nav.forEach((link, i) => {
-    if (i === active) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  });
+  highlight(nav[Math.max(0, active)]);
 }
 window.addEventListener('scroll', updateNav, { passive: true });
+window.addEventListener('hashchange', updateNav);
 new ResizeObserver(updateNav).observe(document.body);
 updateNav();
+new ResizeObserver(positionLine).observe(menu);
 
-// A tap on the lake sends the sailboat toward the ripple.
-const scene = document.querySelector('.landscape svg');
-const boat = scene.querySelector('.boat');
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-function lakePoint(event) {
-  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse());
-  if (x > 225 && x < 658 && y > 483 && y < 609 && motion.matches) return { x, y };
+for (const entry of document.querySelectorAll('.bibtex pre')) {
+  const copy = document.createElement('button');
+  copy.className = 'copy';
+  copy.type = 'button';
+  copy.textContent = 'Copy BibTeX';
+  copy.setAttribute('aria-live', 'polite');
+  entry.after(copy);
+  let reset;
+  copy.addEventListener('click', async () => {
+    clearTimeout(reset);
+    try {
+      await navigator.clipboard.writeText(entry.textContent);
+      copy.textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(entry);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = 'Text selected. Copy it manually.';
+    }
+    reset = setTimeout(() => { copy.textContent = 'Copy BibTeX'; }, 3000);
+  });
 }
-scene.addEventListener('pointermove', event => {
-  scene.style.cursor = lakePoint(event) ? 'pointer' : '';
-});
-scene.addEventListener('click', event => {
-  const point = lakePoint(event);
-  if (!point) return;
-  const ring = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-  ring.setAttribute('cx', point.x);
-  ring.setAttribute('cy', point.y);
-  ring.setAttribute('rx', 42);
-  ring.setAttribute('ry', 6);
-  ring.setAttribute('fill', 'none');
-  ring.setAttribute('stroke', 'currentColor');
-  ring.style.transformOrigin = point.x + 'px ' + point.y + 'px';
-  scene.querySelector('.ripples').append(ring);
-  ring.animate([{ transform: 'scale(.1)', opacity: .9 }, { transform: 'scale(1.7)', opacity: 0 }],
-    { duration: 1300, easing: 'ease-out' }).onfinish = () => ring.remove();
-  boat.style.transform = `translate(${point.x - 478}px, ${Math.max(-42, point.y - 542)}px)`;
-});
+
+const viewer = document.querySelector('#figure-viewer');
+if (viewer.showModal) {
+  const image = viewer.querySelector('img');
+  for (const link of document.querySelectorAll('.teaser a')) {
+    const thumbnail = link.querySelector('img');
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-label', 'Enlarge figure: ' + thumbnail.alt);
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      image.alt = thumbnail.alt;
+      image.onerror = () => {
+        image.onerror = null;
+        image.src = thumbnail.src;
+      };
+      image.src = link.href;
+      viewer.showModal();
+    });
+  }
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+}
